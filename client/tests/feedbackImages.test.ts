@@ -1,8 +1,24 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { FeedbackScreenshots } from '@/components/settings/FeedbackScreenshots';
 import { describe, expect, it, vi } from 'vitest';
 import { strFromU8, unzipSync, zipSync } from 'fflate';
 import { feedbackArchive, maxShotBytes, readShot, reportImage, uidMask, wrapReport } from '@/utils/feedbackImages';
 
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('@/utils/useExportLogs', () => ({ exportDiagnosticLogs: vi.fn() }));
+vi.mock('@/utils/paths', () => ({ isTauri: () => false }));
+
 describe('feedback screenshots', () => {
+  it('offers all report actions before any screenshot is added or copied', () => {
+    const html = renderToStaticMarkup(createElement(FeedbackScreenshots, {
+      report: 'report', logs: [], onCopyText: vi.fn(), onPacking: vi.fn(),
+    }));
+    for (const key of ['saveImage', 'copy', 'zip', 'copyImage']) {
+      expect(html).toContain('feedback.' + key + '</button>');
+    }
+  });
+
   it.each([
     [1280, 720, 140, 20], [1920, 1200, 210, 30], [2560, 1080, 210, 30],
     [641, 361, 71, 11],

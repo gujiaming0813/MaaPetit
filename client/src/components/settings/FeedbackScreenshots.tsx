@@ -1,6 +1,6 @@
 import { memo, useEffect, useEffectEvent, useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Archive, ImagePlus, Images, X } from 'lucide-react';
+import { Archive, Copy, Download, ImagePlus, Images, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { DialogFrame } from '@/components/ui/DialogFrame';
 import { exportDiagnosticLogs } from '@/utils/useExportLogs';
@@ -91,9 +91,10 @@ function ShotEditor({ shot, change }: { shot: Shot; change: (shot: Shot) => void
   );
 }
 
-export function FeedbackScreenshots({ report, logs, onPacking }: {
+export function FeedbackScreenshots({ report, logs, onCopyText, onPacking }: {
   report: string;
   logs: string[] | null;
+  onCopyText: () => void;
   onPacking: (busy: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -104,7 +105,6 @@ export function FeedbackScreenshots({ report, logs, onPacking }: {
   useEffect(() => {
     if (logs === null) setDiagnostics(false);
   }, [logs]);
-  const [saveInstead, setSaveInstead] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const zone = useRef<HTMLDivElement>(null);
   const shot = shots[editing];
@@ -180,7 +180,6 @@ export function FeedbackScreenshots({ report, logs, onPacking }: {
       } else {
         const image = reportImage(report, shots);
         if (!image) {
-          setSaveInstead(false);
           toast.error(t('feedback.imageTooTall'), { position: 'top-center' });
           return;
         }
@@ -192,7 +191,6 @@ export function FeedbackScreenshots({ report, logs, onPacking }: {
         }
       }
     } catch {
-      if (kind === 'copy') setSaveInstead(true);
       toast.error(t(kind === 'copy' ? 'feedback.copyImageFailed'
         : kind === 'zip' && diagnostics ? 'feedback.diagnosticsFailed' : 'feedback.saveFailed'));
     } finally {
@@ -244,15 +242,16 @@ export function FeedbackScreenshots({ report, logs, onPacking }: {
           <p className={diagnostics ? 'text-warning' : 'text-text-secondary'}>{t('feedback.diagnosticsHint')}</p>
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        {shots.length > 0 && <>
-          <button type="button" disabled={busy || !report} className="mp-btn mp-btn-primary"
-            onClick={() => output('copy')}><Images size={15} />{t('feedback.copyImage')}</button>
-          {saveInstead && <button type="button" disabled={busy || !report} className="mp-btn"
-            onClick={() => output('save')}>{t('feedback.saveImage')}</button>}
-        </>}
-        <button type="button" disabled={busy || !report} className="mp-btn"
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" disabled={busy || !report} className="mp-btn mp-btn-sm mp-btn-primary px-2"
+          onClick={() => output('save')}><Download size={15} />{t('feedback.saveImage')}</button>
+        <button type="button" disabled={busy || !report} className="mp-btn mp-btn-sm px-2"
+          onClick={onCopyText}><Copy size={15} />{t('feedback.copy')}</button>
+        <button type="button" disabled={busy || !report} className="mp-btn mp-btn-sm px-2"
           onClick={() => output('zip')}><Archive size={15} />{t('feedback.zip')}</button>
+        <button type="button" disabled={busy || !report}
+          className="inline-flex h-8 items-center gap-1 text-[13px] text-accent hover:underline disabled:opacity-50"
+          onClick={() => output('copy')}><Images size={15} />{t('feedback.copyImage')}</button>
       </div>
       {shot && (
         <DialogFrame open width={960} title={t('feedback.mask')} description={t('feedback.draw')}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Archive, Copy, ExternalLink, RefreshCw } from 'lucide-react';
+import { Archive, ExternalLink, RefreshCw } from 'lucide-react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { toast } from 'sonner';
 import { useAppStore } from '@/stores/appStore';
@@ -109,7 +109,7 @@ export function FeedbackSection({ failure }: { failure?: FailureFeedback }) {
             </details>
           )}
           <FeedbackScreenshots report={report} logs={includeLogs ? snapshot?.archiveLogs ?? [] : null}
-            onPacking={setPacking} />
+            onCopyText={copyReport} onPacking={setPacking} />
         </div>
         <div className="mp-card flex flex-col">
           <div className="mp-card-head flex-wrap">
@@ -126,10 +126,6 @@ export function FeedbackSection({ failure }: { failure?: FailureFeedback }) {
           <div className="border-t border-border p-4 space-y-3">
             <p className="text-xs leading-5 text-text-secondary">{t('feedback.privacy')}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="mp-btn mp-btn-primary" disabled={!snapshot}
-                onClick={copyReport}>
-                <Copy size={15} />{t('feedback.copy')}
-              </button>
               {desktop && (
                 <button type="button" className="mp-btn" onClick={handleExportLogs}
                   disabled={packing || exportModal.status === 'exporting'}>
