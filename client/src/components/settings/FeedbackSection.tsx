@@ -10,6 +10,7 @@ import type { FailureFeedback } from '@/utils/taskFailureFeedback';
 import { isTauri } from '@/utils/paths';
 import { useExportLogs } from '@/utils/useExportLogs';
 import { ExportLogsModal } from './ExportLogsModal';
+import { FeedbackScreenshots } from './FeedbackScreenshots';
 
 export function FeedbackSection({ failure }: { failure?: FailureFeedback }) {
   const { t } = useTranslation();
@@ -96,6 +97,7 @@ export function FeedbackSection({ failure }: { failure?: FailureFeedback }) {
               </label>
             );
           })}
+          <FeedbackScreenshots report={report} logs={includeLogs ? snapshot?.logs ?? [] : []} />
         </div>
         <div className="mp-card flex flex-col">
           <div className="mp-card-head flex-wrap">
