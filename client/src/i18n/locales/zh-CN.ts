@@ -1260,6 +1260,7 @@ export default {
     saveImage: '保存长图',
     saveShot: '保存截图',
     zip: '导出反馈包',
+    imageTooTall: '图文报告过长。请缩短描述、减少截图，或直接导出反馈包。',
     copyImageFailed: '无法复制图片，请保存长图或导出反馈包。',
     saveFailed: '保存失败，请检查保存位置或缩短报告后再试。',
     symptomHint: '当时看到了什么？无需手动复制日志',

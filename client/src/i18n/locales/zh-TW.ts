@@ -1261,6 +1261,7 @@ export default {
     saveImage: '儲存長圖',
     saveShot: '儲存截圖',
     zip: '匯出回報包',
+    imageTooTall: '圖文報告過長。請縮短描述、減少截圖，或直接匯出回報包。',
     copyImageFailed: '無法複製圖片，請儲存長圖或匯出回報包。',
     saveFailed: '儲存失敗，請檢查儲存位置或縮短報告後重試。',
     symptomHint: '當時看到了什麼？無需手動複製日誌',

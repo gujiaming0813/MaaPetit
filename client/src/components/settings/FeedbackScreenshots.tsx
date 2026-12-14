@@ -177,11 +177,19 @@ export function FeedbackScreenshots({ report, logs, onPacking }: {
         if (size && size > 25_000_000) toast.warning(t('feedback.largeZip'));
       } else if (kind === 'single') {
         await saveFile('MaaPetit-' + (editing + 1) + '.png', () => png(renderShot(shot)));
-      } else if (kind === 'save') {
-        await saveFile('MaaPetit.png', () => reportImage(report, shots));
       } else {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': reportImage(report, shots) })]);
-        toast.success(t('aiAssistantSection.copied'));
+        const image = reportImage(report, shots);
+        if (!image) {
+          setSaveInstead(false);
+          toast.error(t('feedback.imageTooTall'), { position: 'top-center' });
+          return;
+        }
+        if (kind === 'save') {
+          await saveFile('MaaPetit.png', () => png(image));
+        } else {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': png(image) })]);
+          toast.success(t('aiAssistantSection.copied'));
+        }
       }
     } catch {
       if (kind === 'copy') setSaveInstead(true);

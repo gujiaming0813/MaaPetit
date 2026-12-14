@@ -1287,6 +1287,7 @@ export default {
     saveImage: 'Save report image',
     saveShot: 'Save screenshot',
     zip: 'Export report ZIP',
+    imageTooTall: 'The image is too tall. Shorten the description, remove screenshots, or export the ZIP.',
     copyImageFailed: 'Cannot copy the image. Save it or export the ZIP instead.',
     saveFailed: 'Could not save. Check the location or shorten the report.',
     symptomHint: 'What did you see? No need to copy logs.',

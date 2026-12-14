@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { strFromU8, unzipSync, zipSync } from 'fflate';
-import { feedbackArchive, maxShotBytes, readShot, uidMask, wrapReport } from '@/utils/feedbackImages';
+import { feedbackArchive, maxShotBytes, readShot, reportImage, uidMask, wrapReport } from '@/utils/feedbackImages';
 
 describe('feedback screenshots', () => {
   it.each([
@@ -14,6 +14,18 @@ describe('feedback screenshots', () => {
     expect(wrapReport('故障🧪A\n\n1234', (text) => Array.from(text).length <= 2))
       .toEqual(['故障', '🧪A', '', '12', '34']);
     expect(wrapReport('HDR auto', (text) => text.length <= 5)).toEqual(['HDR ', 'auto']);
+  });
+
+  it('checks the wrapped height before drawing an oversized report', () => {
+    const ctx = { canvas: { height: 1 }, measureText: () => ({ width: 1 }), fillRect: vi.fn(), fillText: vi.fn() };
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) });
+    try {
+      expect(reportImage(Array(384).fill('x').join('\n'), [])?.height).toBe(13976);
+      expect(reportImage(Array(385).fill('x').join('\n'), [])).toBeNull();
+      expect(ctx.fillRect).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('rejects disguised SVGs and oversized files before decoding', async () => {

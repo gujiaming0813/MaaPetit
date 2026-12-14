@@ -138,7 +138,8 @@ export function wrapReport(report: string, fits: (text: string) => boolean) {
   return lines;
 }
 
-export function reportImage(report: string, shots: Shot[]) {
+/** 合成高度超限时返回 null，复制和保存共用这一判断。 */
+export function reportImage(report: string, shots: Shot[]): HTMLCanvasElement | null {
   const ctx = surface(1120, 1);
   const font = '24px system-ui, sans-serif';
   ctx.font = font;
@@ -148,7 +149,7 @@ export function reportImage(report: string, shots: Shot[]) {
     return { w: Math.round(source.width * ratio), h: Math.round(source.height * ratio) };
   });
   const height = 152 + lines.length * 36 + images.reduce((sum, img) => sum + img.h + 32, 0);
-  if (height > 14000) throw new Error('Report too tall');
+  if (height > 14000) return null;
   ctx.canvas.height = height;
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, 1120, height);
@@ -170,7 +171,7 @@ export function reportImage(report: string, shots: Shot[]) {
     ctx.drawImage(renderShot(shot), (1120 - w) / 2, y, w, h);
     y += h + 32;
   });
-  return png(ctx.canvas);
+  return ctx.canvas;
 }
 
 export async function feedbackArchive(report: string, logs: string[], shots: Shot[], diagnostics?: Uint8Array) {

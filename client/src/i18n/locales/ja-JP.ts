@@ -1284,6 +1284,7 @@ export default {
     saveImage: '報告画像を保存',
     saveShot: '画像を保存',
     zip: '報告 ZIP を保存',
+    imageTooTall: '画像が縦に長すぎます。説明を短くするか、スクリーンショットを減らすか、ZIP でエクスポートしてください。',
     copyImageFailed: 'コピーできません。画像か ZIP を保存してください。',
     saveFailed: '保存できません。保存先を確認するか報告を短くしてください。',
     symptomHint: 'どんな症状でしたか？ログのコピーは不要です',

@@ -1278,6 +1278,7 @@ export default {
     saveImage: '보고서 이미지 저장',
     saveShot: '스크린샷 저장',
     zip: '보고서 ZIP 내보내기',
+    imageTooTall: '이미지가 너무 깁니다. 설명을 줄이거나 스크린샷을 삭제하거나 ZIP으로 내보내세요.',
     copyImageFailed: '이미지를 복사할 수 없습니다. 이미지나 ZIP을 저장하세요.',
     saveFailed: '저장할 수 없습니다. 저장 위치를 확인하거나 보고서를 줄이세요.',
     symptomHint: '어떤 상황이었나요? 로그는 복사하지 않아도 됩니다.',
