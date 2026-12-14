@@ -1276,7 +1276,7 @@ export default {
     temporary: '離開本頁後清除草稿',
     refresh: '重新取得診斷資訊',
     problem: '問題描述',
-    problemHint: '發生了什麼？請附上錯誤訊息和發生時間',
+    problemHint: '當時發生了什麼？請簡單描述異常情況和發生時間。',
     steps: '重現步驟',
     stepsHint: '依序描述操作，並說明發生頻率',
     expected: '預期結果',

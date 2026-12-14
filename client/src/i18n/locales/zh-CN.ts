@@ -1275,7 +1275,7 @@ export default {
     temporary: '离开本页后清空草稿',
     refresh: '刷新诊断信息',
     problem: '问题描述',
-    problemHint: '发生了什么？请附上报错原文和发生时间',
+    problemHint: '当时发生了什么？请简单描述异常现象和发生时间。',
     steps: '复现步骤',
     stepsHint: '按顺序描述操作，并说明出现频率',
     expected: '预期结果',

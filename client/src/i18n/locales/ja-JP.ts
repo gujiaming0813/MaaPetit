@@ -1299,7 +1299,7 @@ export default {
     temporary: '移動すると下書きを破棄',
     refresh: '診断情報を更新',
     problem: '問題の内容',
-    problemHint: 'エラーの原文と発生時刻を入力してください',
+    problemHint: '何が起きたか、いつ起きたかを簡単に教えてください。',
     steps: '再現手順',
     stepsHint: '操作の順序と発生頻度を入力してください',
     expected: '期待する結果',

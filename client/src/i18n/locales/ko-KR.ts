@@ -1293,7 +1293,7 @@ export default {
     temporary: '이동 시 초안 삭제',
     refresh: '진단 정보 새로 고침',
     problem: '문제 설명',
-    problemHint: '오류 메시지와 발생 시간을 입력하세요.',
+    problemHint: '어떤 문제가 언제 발생했는지 간단히 설명해 주세요.',
     steps: '재현 단계',
     stepsHint: '작업 순서와 발생 빈도를 입력하세요.',
     expected: '예상 결과',

@@ -1302,7 +1302,7 @@ export default {
     temporary: 'Draft clears on exit',
     refresh: 'Refresh diagnostics',
     problem: 'What happened',
-    problemHint: 'Include the error message and when it happened.',
+    problemHint: 'Briefly describe what went wrong and when it happened.',
     steps: 'Steps to reproduce',
     stepsHint: 'List your actions in order and how often it happens.',
     expected: 'Expected result',
