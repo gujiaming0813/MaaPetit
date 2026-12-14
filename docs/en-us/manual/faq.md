@@ -67,10 +67,9 @@ Solutions for the most common startup, window capture, simulated input, HDR, fis
 
 ## Reporting Bugs & Exporting Diagnostic Logs
 
-1. Open **Settings -> Debug** and click **Export Logs** to bundle recent logs and UID-masked failure snapshots into a single `.zip` archive (capped at `24.5 MB`).
-2. Share the exported archive along with your game resolution, display profile (`16:9` or `16:10`), Windows HDR mode, and scene description in:
-   - **User QQ Groups**: `1131051992` (Group 1) / `1139251633` (Group 2) / `1129074063` (Group 3) / `1140330401` (Group 4)
-   - **GitHub Issues**: [architect9331/MaaPetit/issues](https://github.com/architect9331/MaaPetit/issues)
+1. Keep your logs, select the affected tab and open **Settings → Report a bug**. Describe what happened, when and where, how to reproduce it, the expected result and the stage of failure. Add the game resolution, window mode and system HDR status under **Game display**. `HDR capture` only describes the capture setting.
+2. Check the preview for your UID, nickname, island name and credentials, then click **Copy report**. On desktop, **Export Logs** creates a diagnostic archive up to `24.5 MB`. Check its screenshots and logs before sharing.
+3. Click **Open GitHub form** to open the [bug report form](https://github.com/architect9331/MaaPetit/issues/new?template=bug_report.yml). Fill in the version, paste your report into **Steps & Behavior**, optionally attach the archive and submit. The client does not submit reports automatically. You can also share the report in user QQ groups 1 through 4 (`1131051992`, `1139251633`, `1129074063`, `1140330401`).
 
 ## Uninstalling MaaPetit & Cleaning Up Residual Data
 
