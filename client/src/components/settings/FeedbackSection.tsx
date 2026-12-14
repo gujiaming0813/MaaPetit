@@ -6,11 +6,12 @@ import { toast } from 'sonner';
 import { useAppStore } from '@/stores/appStore';
 import { collectRuntimeDiagnosticContext } from '@/utils/diagnosticContext';
 import { captureFeedback, feedbackUrl, formatFeedback, type FeedbackDraft } from '@/utils/feedbackReport';
+import type { FailureFeedback } from '@/utils/taskFailureFeedback';
 import { isTauri } from '@/utils/paths';
 import { useExportLogs } from '@/utils/useExportLogs';
 import { ExportLogsModal } from './ExportLogsModal';
 
-export function FeedbackSection() {
+export function FeedbackSection({ failure }: { failure?: FailureFeedback }) {
   const { t } = useTranslation();
   const desktop = isTauri();
   const { exportModal, handleExportLogs, closeExportModal, openExportedFile } = useExportLogs();
@@ -28,10 +29,10 @@ export function FeedbackSection() {
     void collectRuntimeDiagnosticContext()
       .catch(() => ({ entries: [] }))
       .then((context) => {
-        if (!cancelled) setSnapshot(captureFeedback(state, context));
+        if (!cancelled) setSnapshot(captureFeedback(state, context, failure));
       });
     return () => { cancelled = true; };
-  }, [snapshot]);
+  }, [snapshot, failure]);
 
   const report = snapshot ? formatFeedback(draft, snapshot, includeLogs, t) : '';
   const copyReport = async () => {
@@ -59,17 +60,27 @@ export function FeedbackSection() {
     <section id="section-feedback" className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-bold text-text-primary">{t('feedback.title')}</h2>
-        <button type="button" className="mp-btn mp-btn-sm" disabled={!snapshot}
-          onClick={() => setSnapshot(null)}>
-          <RefreshCw size={14} />{t('feedback.refresh')}
-        </button>
+        {!failure && (
+          <button type="button" className="mp-btn mp-btn-sm" disabled={!snapshot}
+            onClick={() => setSnapshot(null)}>
+            <RefreshCw size={14} />{t('feedback.refresh')}
+          </button>
+        )}
       </div>
+      {failure && (
+        <div className="mp-card p-3 text-[13px] leading-5">
+          <strong className={failure.startedAt ? 'text-text-primary' : 'text-warning'}>
+            {failure.startedAt ? t('feedback.linked') : t('feedback.incomplete')}
+          </strong>
+          <span className="ml-2 text-text-secondary">{t('feedback.scope')}</span>
+        </div>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="mp-card p-4 space-y-3">
           {(['problem', 'steps', 'expected', 'phase', 'display'] as const).map((key) => {
             const field = {
               value: draft[key],
-              placeholder: t(`feedback.${key}Hint`),
+              placeholder: t(failure && key === 'problem' ? 'feedback.symptomHint' : `feedback.${key}Hint`),
               onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
                 setDraft({ ...draft, [key]: e.target.value }),
             };
@@ -92,7 +103,7 @@ export function FeedbackSection() {
             <label className="inline-flex items-center gap-2 text-xs text-text-secondary">
               <input type="checkbox" className="accent-accent" checked={includeLogs}
                 onChange={(e) => setIncludeLogs(e.target.checked)} />
-              {t('feedback.includeLogs')}
+              {t(failure ? 'feedback.includeFailure' : 'feedback.includeLogs')}
             </label>
           </div>
           <textarea readOnly ref={preview} aria-label={t('feedback.preview')}

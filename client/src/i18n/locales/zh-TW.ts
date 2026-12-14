@@ -1244,6 +1244,14 @@ export default {
   },
 
   feedback: {
+    symptomHint: '當時看到了什麼？無需手動複製日誌',
+    reportFailure: '回報此次失敗',
+    startedAt: '開始時間',
+    failedAt: '失敗時間',
+    linked: '已關聯此次失敗',
+    incomplete: '本次執行記錄不完整，未附上其他日誌。',
+    scope: '環境資訊來自目前的用戶端。匯出的診斷包可能包含其他任務，分享前請確認。',
+    includeFailure: '附上此次失敗日誌',
     title: '問題回報',
     temporary: '離開本頁後清除草稿',
     refresh: '重新取得診斷資訊',

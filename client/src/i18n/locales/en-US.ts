@@ -1270,6 +1270,14 @@ export default {
   },
 
   feedback: {
+    symptomHint: 'What did you see? No need to copy logs.',
+    reportFailure: 'Report this failure',
+    startedAt: 'Started',
+    failedAt: 'Failed',
+    linked: 'Linked to this failure',
+    incomplete: 'Incomplete run history. Other logs excluded.',
+    scope: 'Environment details reflect the current client. Check exported archives for unrelated tasks before sharing.',
+    includeFailure: 'Include failure logs',
     title: 'Report a bug',
     temporary: 'Draft clears on exit',
     refresh: 'Refresh diagnostics',

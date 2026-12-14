@@ -156,7 +156,13 @@ function sanitizeLogEntries(
     const timestamp = rawTimestamp instanceof Date ? rawTimestamp : new Date(rawTimestamp);
     if (Number.isNaN(timestamp.getTime())) continue;
 
-    deduped.set(id, { id, timestamp, type, message, html: typeof html === 'string' ? html : undefined });
+    const row: LogEntry = { id, timestamp, type, message, html: typeof html === 'string' ? html : undefined };
+    // 展开历史日志时，后端或磁盘的同 ID 副本不能抹掉当前会话的任务关联。
+    if (!fromStorage) {
+      const event = (entry as LogEntry).taskEvent ?? deduped.get(id)?.taskEvent;
+      if (event) row.taskEvent = event;
+    }
+    deduped.set(id, row);
   }
 
   const retained = [...deduped.values()]

@@ -67,6 +67,10 @@ Solutions for the most common startup, window capture, simulated input, HDR, fis
 
 ## Reporting Bugs & Exporting Diagnostic Logs
 
+When a task fails, click **Report this failure** next to its status in the task details or on the corresponding failure line in the log panel. For repeated failures, choose the specific log entry. Check the task ID and time in the preview, then describe what you saw. Log entries without a confirmed task owner have no report button. If the run history is incomplete, add the approximate failure time.
+
+For other issues, follow the steps below. If the report page is already open, continue at step 2.
+
 1. Keep your logs, select the affected tab and open **Settings → Report a bug**. Describe what happened, when and where, how to reproduce it, the expected result and the stage of failure. Add the game resolution, window mode and system HDR status under **Game display**. `HDR capture` only describes the capture setting.
 2. Check the preview for your UID, nickname, island name and credentials, then click **Copy report**. On desktop, **Export Logs** creates a diagnostic archive up to `24.5 MB`. Check its screenshots and logs before sharing.
 3. Click **Open GitHub form** to open the [bug report form](https://github.com/architect9331/MaaPetit/issues/new?template=bug_report.yml). Fill in the version, paste your report into **Steps & Behavior**, optionally attach the archive and submit. The client does not submit reports automatically. You can also share the report in user QQ groups 1 through 4 (`1131051992`, `1139251633`, `1129074063`, `1140330401`).

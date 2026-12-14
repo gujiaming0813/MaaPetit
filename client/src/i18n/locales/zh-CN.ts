@@ -1243,6 +1243,14 @@ export default {
   },
 
   feedback: {
+    symptomHint: '当时看到了什么？无需手动复制日志',
+    reportFailure: '反馈此次失败',
+    startedAt: '开始时间',
+    failedAt: '失败时间',
+    linked: '已关联此次失败',
+    incomplete: '本次执行记录不完整，未附带其他日志。',
+    scope: '环境信息取自当前客户端。导出的诊断包可能包含其他任务，请在分享前核对。',
+    includeFailure: '附带此次失败日志',
     title: '问题反馈',
     temporary: '离开本页后清空草稿',
     refresh: '刷新诊断信息',

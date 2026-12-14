@@ -1261,6 +1261,14 @@ export default {
   },
 
   feedback: {
+    symptomHint: '어떤 상황이었나요? 로그는 복사하지 않아도 됩니다.',
+    reportFailure: '이번 실패 신고',
+    startedAt: '시작 시간',
+    failedAt: '실패 시간',
+    linked: '이번 실패와 연결됨',
+    incomplete: '실행 기록이 불완전하여 다른 로그를 제외했습니다.',
+    scope: '현재 클라이언트의 환경 정보입니다. 내보낸 파일에 다른 작업이 포함될 수 있으니 공유 전에 확인하세요.',
+    includeFailure: '실패 로그 포함',
     title: '버그 신고',
     temporary: '이동 시 초안 삭제',
     refresh: '진단 정보 새로 고침',

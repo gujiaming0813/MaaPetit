@@ -6,7 +6,8 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { maaService, type MaaCallbackDetails } from '@/services/maaService';
-import { useAppStore, type LogType } from '@/stores/appStore';
+import type { AppState } from '@/stores/types';
+import { useAppStore } from '@/stores/appStore';
 import { EXPLORATION_INSTANCE_ID } from '@/types/exploration';
 import { loggers } from '@/utils/logger';
 import i18n, { getInterfaceLangKey } from '@/i18n';
@@ -20,6 +21,7 @@ import {
   markdownToHtmlWithLocalImages,
 } from '@/services/contentResolver';
 import { hasRichTextFeatures } from '@/utils/richText';
+import { taskCallbackOwner } from './taskFailureFeedback';
 import { buildTaskFailureHint } from '@/utils/taskFailureHints';
 import { withTimeout } from '@/utils/withTimeout';
 import { subscribeBackendEvent } from '@/utils/backendEvent';
@@ -239,7 +241,10 @@ export function useMaaCallbackLogger() {
           const state = useAppStore.getState();
           const explorationEvent = details.entry === 'MaaPetit_Exploration' ||
             (details.task_id !== undefined && state.maaTaskIdMapping[EXPLORATION_INSTANCE_ID]?.[details.task_id]);
-          const currentActiveId = explorationEvent ? EXPLORATION_INSTANCE_ID : state.activeInstanceId;
+          const owner = message.startsWith('Tasker.Task.')
+            ? taskCallbackOwner(state.maaTaskIdMapping, details.task_id)
+            : undefined;
+          const currentActiveId = explorationEvent ? EXPLORATION_INSTANCE_ID : owner ?? state.activeInstanceId;
           if (!currentActiveId) return;
 
           // 根据消息类型处理
@@ -249,6 +254,7 @@ export function useMaaCallbackLogger() {
             details as MaaCallbackDetails & Record<string, unknown>,
             t,
             addLog,
+            owner === currentActiveId,
           );
         });
 
@@ -329,7 +335,8 @@ function handleCallback(
   message: string,
   details: MaaCallbackDetails & Record<string, unknown>,
   t: (key: string, options?: Record<string, unknown>) => string,
-  addLog: (instanceId: string, log: { type: LogType; message: string; html?: string }) => void,
+  addLog: AppState['addLog'],
+  ownerConfirmed: boolean,
 ) {
   // 获取 ID 名称映射函数
   const { getCtrlName, getCtrlType, getResName, getResBatchInfo } = useAppStore.getState();
@@ -512,6 +519,7 @@ function handleCallback(
       const taskName = getTaskDisplayName(instanceId, details.task_id, details.entry);
       addLog(instanceId, {
         type: 'info',
+        taskEvent: ownerConfirmed ? { kind: 'started', taskId: details.task_id } : { kind: 'unassigned' },
         message: t('logs.messages.taskStarting', {
           name: taskName || details.entry || '',
         }),
@@ -531,6 +539,7 @@ function handleCallback(
       const taskName = getTaskDisplayName(instanceId, details.task_id, details.entry);
       addLog(instanceId, {
         type: 'success',
+        taskEvent: ownerConfirmed ? { kind: 'succeeded', taskId: details.task_id } : { kind: 'unassigned' },
         message: t('logs.messages.taskSucceeded', {
           name: taskName || details.entry || '',
         }),
@@ -543,23 +552,30 @@ function handleCallback(
       if (details.entry === 'MaaTaskerPostStop') {
         addLog(instanceId, {
           type: 'error',
+          taskEvent: { kind: 'unassigned' },
           message: t('logs.messages.taskFailed', { name: t('logs.messages.stopTask') }),
         });
         break;
       }
       const taskName = getTaskDisplayName(instanceId, details.task_id, details.entry);
-      addLog(instanceId, {
-        type: 'error',
-        message: t('logs.messages.taskFailed', {
-          name: taskName || details.entry || '',
-        }),
-      });
       const state = useAppStore.getState();
       const selectedTaskId =
         details.task_id !== undefined ? state.maaTaskIdMapping[instanceId]?.[details.task_id] : undefined;
       const selectedTask = state.instances
         .find((instance) => instance.id === instanceId)
         ?.selectedTasks.find((task) => task.id === selectedTaskId);
+      addLog(instanceId, {
+        type: 'error',
+        taskEvent: ownerConfirmed ? {
+          kind: 'failed',
+          taskId: details.task_id,
+          name: selectedTask?.taskName || details.entry,
+          error: typeof details.error === 'string' ? details.error.slice(0, 2000) : undefined,
+        } : { kind: 'unassigned' },
+        message: t('logs.messages.taskFailed', {
+          name: taskName || details.entry || '',
+        }),
+      });
       if (selectedTask) {
         const hint = buildTaskFailureHint({
           entryName: selectedTask.taskName,

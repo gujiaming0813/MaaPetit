@@ -11,6 +11,7 @@ import { MobileNavTrigger } from '@/components/shell/MobileNavTrigger';
 
 import { useAppStore } from '@/stores/appStore';
 import { useShallow } from 'zustand/react/shallow';
+import type { FailureFeedback } from '@/utils/taskFailureFeedback';
 import { getInterfaceLangKey } from '@/i18n';
 import type { CustomAccent } from '@/themes';
 import type { InterfaceSettingSection, ProjectInterface } from '@/types/interface';
@@ -273,6 +274,7 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
   }, [projectInterface?.mirrorchyan_rid, projectInterface?.github, settingsSections.length, tauriRuntime]);
 
   // 当前选中的单分组（左侧点击直接切换右侧渲染分组）
+  const [failure, setFailure] = useState<FailureFeedback>();
   const [activeSection, setActiveSection] = useState('appearance');
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
@@ -283,6 +285,7 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
   }, [tocItems, activeSection]);
 
   const selectSection = useCallback((sectionId: string) => {
+    if (sectionId !== 'feedback') setFailure(undefined);
     setActiveSection(sectionId);
     scrollContainerRef.current?.scrollTo({ top: 0 });
   }, []);
@@ -293,8 +296,10 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
     const isDeferredSection =
       !projectInterface &&
       (settingsTargetSection === 'update' || settingsTargetSection === 'task-settings');
-    if (tocItems.some((item) => item.id === settingsTargetSection)) {
-      setActiveSection(settingsTargetSection);
+    const target = typeof settingsTargetSection === 'string' ? settingsTargetSection : 'feedback';
+    if (tocItems.some((item) => item.id === target)) {
+      setFailure(typeof settingsTargetSection === 'string' ? undefined : settingsTargetSection.failure);
+      setActiveSection(target);
       scrollContainerRef.current?.scrollTo({ top: 0 });
       setSettingsTargetSection(null);
       return;
@@ -426,7 +431,7 @@ export function SettingsPage({ onClose }: SettingsPageProps) {
 
             {effectiveSection === 'debug' && <DebugSection />}
 
-            {effectiveSection === 'feedback' && <FeedbackSection />}
+            {effectiveSection === 'feedback' && <FeedbackSection failure={failure} />}
 
             {effectiveSection === 'about' && <AboutSection />}
           </div>

@@ -1267,6 +1267,14 @@ export default {
   },
 
   feedback: {
+    symptomHint: 'どんな症状でしたか？ログのコピーは不要です',
+    reportFailure: 'この失敗を報告',
+    startedAt: '開始時刻',
+    failedAt: '失敗時刻',
+    linked: 'この失敗に関連付けました',
+    incomplete: '実行記録が不完全なため、他のログは除外しました。',
+    scope: '環境情報は現在のものです。診断ファイルには他のタスクも含まれる場合があります。共有前に確認してください。',
+    includeFailure: '失敗時のログを含める',
     title: '不具合の報告',
     temporary: '移動すると下書きを破棄',
     refresh: '診断情報を更新',
