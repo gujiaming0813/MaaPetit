@@ -1261,6 +1261,12 @@ export default {
   },
 
   feedback: {
+    context: '실패 전후 로그',
+    moreLogs: '보고서에 {{report}}개 포함. ZIP의 전체 로그 {{total}}개 확인',
+    diagnostics: '전체 진단 파일 첨부',
+    diagnosticsHint: '개발자 요청 시에만 선택하세요. 다른 작업의 로그, 설정 및 스크린샷이 포함될 수 있으니 공유 전에 확인하세요.',
+    largeZip: '저장된 ZIP이 GitHub의 25 MB 제한을 초과합니다. 진단 파일과 스크린샷을 따로 첨부하세요.',
+    diagnosticsFailed: '진단 파일이 포함된 ZIP을 저장하지 못했습니다. 로그와 저장 위치를 확인하거나 선택을 해제하고 다시 시도하세요.',
     addImage: '스크린샷 추가',
     drop: '끌어 놓기 또는 붙여넣기 · 기기에서만 처리',
     limit: '최대 3장까지 추가할 수 있습니다',
@@ -1280,7 +1286,7 @@ export default {
     failedAt: '실패 시간',
     linked: '이번 실패와 연결됨',
     incomplete: '실행 기록이 불완전하여 다른 로그를 제외했습니다.',
-    scope: '현재 클라이언트의 환경 정보입니다. 내보낸 파일에 다른 작업이 포함될 수 있으니 공유 전에 확인하세요.',
+    scope: '현재 클라이언트의 환경과 보고서를 열 때 이 탭에 있던 참고용 로그를 표시합니다.',
     includeFailure: '실패 로그 포함',
     title: '버그 신고',
     temporary: '이동 시 초안 삭제',

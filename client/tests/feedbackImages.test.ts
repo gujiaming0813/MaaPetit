@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { strFromU8, unzipSync } from 'fflate';
+import { strFromU8, unzipSync, zipSync } from 'fflate';
 import { feedbackArchive, maxShotBytes, readShot, uidMask, wrapReport } from '@/utils/feedbackImages';
 
 describe('feedback screenshots', () => {
@@ -37,6 +37,15 @@ describe('feedback screenshots', () => {
     for (const header of [png, jpeg, webp]) {
       await expect(readShot(new Blob([header]))).rejects.toThrow('Invalid dimensions');
     }
+  });
+
+  it('includes the intact diagnostic ZIP only on request, even with no screenshots', async () => {
+    const diagnostics = zipSync({ 'export-manifest.txt': new Uint8Array([1, 2, 3]) });
+    const zip = await feedbackArchive('preview', ['extra context'], [], diagnostics);
+    const files = unzipSync(new Uint8Array(await zip.arrayBuffer()));
+    expect(files['diagnostics.zip']).toEqual(diagnostics);
+    expect(strFromU8(files['logs.txt'])).toBe('extra context');
+    expect(strFromU8(files['report.txt'])).toBe('preview');
   });
 
   it('keeps the exact preview and omits unselected logs', async () => {

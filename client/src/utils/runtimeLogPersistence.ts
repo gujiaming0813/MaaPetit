@@ -161,6 +161,8 @@ function sanitizeLogEntries(
     if (!fromStorage) {
       const event = (entry as LogEntry).taskEvent ?? deduped.get(id)?.taskEvent;
       if (event) row.taskEvent = event;
+      const origin = (entry as LogEntry).feedbackOrigin ?? deduped.get(id)?.feedbackOrigin;
+      if (origin) row.feedbackOrigin = origin;
     }
     deduped.set(id, row);
   }

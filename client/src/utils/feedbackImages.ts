@@ -173,7 +173,7 @@ export function reportImage(report: string, shots: Shot[]) {
   return png(ctx.canvas);
 }
 
-export async function feedbackArchive(report: string, logs: string[], shots: Shot[]) {
+export async function feedbackArchive(report: string, logs: string[], shots: Shot[], diagnostics?: Uint8Array) {
   const { zipSync, strToU8 } = await import('fflate');
   const files: Record<string, Uint8Array> = { 'report.txt': strToU8(report) };
   if (logs.length) files['logs.txt'] = strToU8(logs.join('\n'));
@@ -181,5 +181,6 @@ export async function feedbackArchive(report: string, logs: string[], shots: Sho
     const blob = await png(renderShot(shot));
     files['screenshots/' + (i + 1) + '.png'] = new Uint8Array(await blob.arrayBuffer());
   }
+  if (diagnostics) files['diagnostics.zip'] = diagnostics;
   return new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' });
 }

@@ -39,10 +39,10 @@ describe('report a specific failure', () => {
   it('separates repeated runs and resolves the latest run from the selected task', () => {
     const failure = selectTaskFailure(state, 'one', detail);
     expect(failure).toEqual(selectTaskFailure(state, 'one', { log: second }));
-    expect(failure.logs.map((entry) => entry.id)).toEqual(['6', '7']);
+    expect(failure.logs.map((entry) => entry.id)).toEqual(['6', '7', '8']);
     expect(failure.startedAt).toEqual(rows[4].timestamp);
     expect(failure.failedAt).toEqual(second.timestamp);
-    expect(selectTaskFailure(state, 'one', { log: first }).logs.map((e) => e.id)).toEqual(['2', '3']);
+    expect(selectTaskFailure(state, 'one', { log: first }).logs.map((e) => e.id)).toEqual(['2', '3', '4']);
     expect(selectTaskFailure(state, 'two', { log: first }).logs).toEqual([]);
   });
 
@@ -57,8 +57,60 @@ describe('report a specific failure', () => {
     expect(report).toContain('task_id: 81');
     expect(report).toContain('10:00:03');
     expect(report).toContain('timeout ***');
-    expect(report).not.toMatch(/123456|private alias|warning [469]/);
+    expect(report).not.toMatch(/123456|private alias|warning [689]/);
     expect(formatFeedback(draft, snapshot, false, (key) => key)).not.toContain('timeout');
+  });
+
+  it('centers each output on the failure, includes ordinary logs and sanitizes the extra context', () => {
+    const side = (label: string) => Array.from({ length: 30 }, (_, i): LogEntry => ({
+      ...row(label + i), timestamp: first.timestamp, type: i % 2 ? 'agent' : 'info',
+      message: label + i + ' uid=987654', feedbackOrigin: { afterId: label === 'before' ? '1' : '3' },
+    }));
+    const entries = [rows[0], ...side('before'), first, ...side('after')];
+    const failure = selectTaskFailure({ ...state, instanceLogs: { one: entries } }, 'one', { log: first });
+    const { logs, archiveLogs } = captureFeedback({
+      ...state, activeInstanceId: 'one', instances: [], instanceTaskRunStatus: {},
+      externalNotification: defaultExternalNotificationSettings,
+    }, { entries: [] }, failure);
+    expect(archiveLogs).toHaveLength(51);
+    expect(archiveLogs[0]).toContain('before5 ');
+    expect(archiveLogs[50]).toContain('after24 ');
+    expect(archiveLogs.join(' ')).not.toMatch(/987654|123456|private alias/);
+    expect(logs).toEqual(archiveLogs.slice(15, 36));
+    expect(logs[10]).toMatch(/^>>> .*Tasker.Task.Failed fishing timeout/);
+  });
+
+  it('excludes rich messages received before this run, without provenance or from another task', () => {
+    const entries: LogEntry[] = [
+      row('0'), rows[0],
+      { ...row('2'), type: 'agent', feedbackOrigin: { afterId: '0' } },
+      first,
+      { ...row('4'), type: 'focus', feedbackOrigin: { afterId: '1', taskId: 82 } },
+      { ...row('5'), type: 'agent' },
+      { ...row('6'), type: 'focus', feedbackOrigin: { afterId: '3', taskId: 81 } },
+      { ...row('7'), type: 'agent', feedbackOrigin: { afterId: '1' }, message: 'image data:image/png;base64,c2VjcmV0 end' },
+    ];
+    const merged = mergeRuntimeLogs(500, { one: entries }, {
+      one: entries.map(({ taskEvent: _, feedbackOrigin: __, ...entry }) => entry),
+    });
+    const failure = selectTaskFailure({ ...state, instanceLogs: merged }, 'one', { log: first });
+    expect(failure.logs.map((item) => item.id)).toEqual(['3', '6', '7']);
+    const snapshot = captureFeedback({
+      ...state, activeInstanceId: 'one', instances: [], instanceTaskRunStatus: {},
+      externalNotification: defaultExternalNotificationSettings,
+    }, { entries: [] }, failure);
+    expect(snapshot.archiveLogs[2]).toContain('image *** end');
+    expect(snapshot.logs.join(' ')).not.toContain('c2VjcmV0');
+  });
+
+  it('stops at unknown callbacks and never borrows future entries from a live tab', () => {
+    const entries = [rows[0], first, row('4'), row('5', { kind: 'unassigned' }), row('6')];
+    const failure = selectTaskFailure({ ...state, instanceLogs: { one: entries } }, 'one', { log: first });
+    expect(failure.logs).toEqual([first, entries[2]]);
+    const live = [rows[0], first];
+    const pinned = selectTaskFailure({ ...state, instanceLogs: { one: live } }, 'one', { log: first });
+    live.push(row('4'));
+    expect(pinned.logs).toEqual([first]);
   });
 
   it('never substitutes recent errors when the mapping or failure record is missing', () => {
@@ -87,6 +139,6 @@ describe('report a specific failure', () => {
     const merged = mergeRuntimeLogs(500, state.instanceLogs, {
       one: rows.map(({ taskEvent: _, ...entry }) => entry),
     });
-    expect(selectTaskFailure({ ...state, instanceLogs: merged }, 'one', detail).logs).toEqual([rows[5], second]);
+    expect(selectTaskFailure({ ...state, instanceLogs: merged }, 'one', detail).logs).toEqual([rows[5], second, rows[7]]);
   });
 });

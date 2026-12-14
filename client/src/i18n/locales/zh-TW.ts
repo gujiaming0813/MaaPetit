@@ -1244,6 +1244,12 @@ export default {
   },
 
   feedback: {
+    context: '失敗前後日誌',
+    moreLogs: '報告含 {{report}} 筆，展開檢查回報包中的 {{total}} 筆日誌',
+    diagnostics: '附上完整診斷包',
+    diagnosticsHint: '僅在開發者需要時勾選。可能包含其他任務的日誌、設定和截圖，分享前請確認。',
+    largeZip: '回報包已儲存，超過 GitHub 的 25 MB 限制。可將診斷包和截圖分開上傳。',
+    diagnosticsFailed: '無法匯出含完整診斷包的回報包。請檢查日誌和儲存位置，或取消勾選後重試。',
     addImage: '新增截圖',
     drop: '拖入或貼上 · 僅在本機處理',
     limit: '最多新增 3 張截圖',
@@ -1263,7 +1269,7 @@ export default {
     failedAt: '失敗時間',
     linked: '已關聯此次失敗',
     incomplete: '本次執行記錄不完整，未附上其他日誌。',
-    scope: '環境資訊來自目前的用戶端。匯出的診斷包可能包含其他任務，分享前請確認。',
+    scope: '環境資訊來自目前的用戶端。日誌依點擊回報時此頁籤已有的紀錄整理，僅供排查。',
     includeFailure: '附上此次失敗日誌',
     title: '問題回報',
     temporary: '離開本頁後清除草稿',

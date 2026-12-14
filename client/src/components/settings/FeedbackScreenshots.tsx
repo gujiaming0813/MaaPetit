@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Archive, ImagePlus, Images, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { DialogFrame } from '@/components/ui/DialogFrame';
+import { exportDiagnosticLogs } from '@/utils/useExportLogs';
 import { isTauri } from '@/utils/paths';
 import {
   feedbackArchive, maxShotBytes, maxShots, png, readShot, renderShot, reportImage,
@@ -17,21 +18,23 @@ async function droppedFile(path: string) {
   return new Blob([await readFile(path)]);
 }
 
-async function saveFile(blob: Blob, name: string) {
+async function saveFile(name: string, create: () => Promise<Blob>) {
   if (isTauri()) {
     const { save } = await import('@tauri-apps/plugin-dialog');
     const path = await save({ defaultPath: name });
-    if (path) {
-      const { writeFile } = await import('@tauri-apps/plugin-fs');
-      await writeFile(path, new Uint8Array(await blob.arrayBuffer()));
-    }
-    return;
+    if (!path) return;
+    const blob = await create();
+    const { writeFile } = await import('@tauri-apps/plugin-fs');
+    await writeFile(path, new Uint8Array(await blob.arrayBuffer()));
+    return blob.size;
   }
+  const blob = await create();
   const link = document.createElement('a');
   link.download = name;
   link.href = URL.createObjectURL(blob);
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
+  return blob.size;
 }
 
 const Thumbnail = /* @__PURE__ */ memo(function Thumbnail({ shot }: { shot: Shot }) {
@@ -88,11 +91,19 @@ function ShotEditor({ shot, change }: { shot: Shot; change: (shot: Shot) => void
   );
 }
 
-export function FeedbackScreenshots({ report, logs }: { report: string; logs: string[] }) {
+export function FeedbackScreenshots({ report, logs, onPacking }: {
+  report: string;
+  logs: string[] | null;
+  onPacking: (busy: boolean) => void;
+}) {
   const { t } = useTranslation();
   const [shots, setShots] = useState<Shot[]>([]);
   const [editing, setEditing] = useState(-1);
   const [busy, setBusy] = useState(false);
+  const [diagnostics, setDiagnostics] = useState(false);
+  useEffect(() => {
+    if (logs === null) setDiagnostics(false);
+  }, [logs]);
   const [saveInstead, setSaveInstead] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const zone = useRef<HTMLDivElement>(null);
@@ -146,23 +157,38 @@ export function FeedbackScreenshots({ report, logs }: { report: string; logs: st
     return () => { void listener.then((stop) => stop?.()); };
   }, []);
 
+  const buildArchive = async () => {
+    let extra: Uint8Array | undefined;
+    if (isTauri() && diagnostics && logs !== null) {
+      const { readFile } = await import('@tauri-apps/plugin-fs');
+      extra = await readFile(await exportDiagnosticLogs());
+      if (!extra.length) throw new Error('Empty diagnostics archive');
+    }
+    return feedbackArchive(report, logs ?? [], shots, extra);
+  };
+
   const output = async (kind: 'copy' | 'save' | 'zip' | 'single') => {
     setBusy(true);
     try {
       if (kind === 'zip') {
-        await saveFile(await feedbackArchive(report, logs, shots), 'MaaPetit.zip');
+        onPacking(true);
+        const size = await saveFile('MaaPetit.zip', buildArchive);
+        if (size) setDiagnostics(false);
+        if (size && size > 25_000_000) toast.warning(t('feedback.largeZip'));
       } else if (kind === 'single') {
-        await saveFile(await png(renderShot(shot)), 'MaaPetit-' + (editing + 1) + '.png');
+        await saveFile('MaaPetit-' + (editing + 1) + '.png', () => png(renderShot(shot)));
       } else if (kind === 'save') {
-        await saveFile(await reportImage(report, shots), 'MaaPetit.png');
+        await saveFile('MaaPetit.png', () => reportImage(report, shots));
       } else {
         await navigator.clipboard.write([new ClipboardItem({ 'image/png': reportImage(report, shots) })]);
         toast.success(t('aiAssistantSection.copied'));
       }
     } catch {
       if (kind === 'copy') setSaveInstead(true);
-      toast.error(t(kind === 'copy' ? 'feedback.copyImageFailed' : 'feedback.saveFailed'));
+      toast.error(t(kind === 'copy' ? 'feedback.copyImageFailed'
+        : kind === 'zip' && diagnostics ? 'feedback.diagnosticsFailed' : 'feedback.saveFailed'));
     } finally {
+      if (kind === 'zip') onPacking(false);
       setBusy(false);
     }
   };
@@ -199,15 +225,27 @@ export function FeedbackScreenshots({ report, logs }: { report: string; logs: st
           ))}
         </div>
         <p className="text-xs leading-5 text-text-secondary">{t('feedback.maskHint')}</p>
-        <div className="flex flex-wrap gap-2">
+      </>}
+      {isTauri() && logs !== null && (
+        <div className="space-y-1 text-xs leading-5">
+          <label className="inline-flex items-center gap-2 text-text-primary">
+            <input type="checkbox" className="accent-accent" disabled={busy} checked={diagnostics}
+              onChange={(e) => setDiagnostics(e.target.checked)} />
+            {t('feedback.diagnostics')}
+          </label>
+          <p className={diagnostics ? 'text-warning' : 'text-text-secondary'}>{t('feedback.diagnosticsHint')}</p>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {shots.length > 0 && <>
           <button type="button" disabled={busy || !report} className="mp-btn mp-btn-primary"
             onClick={() => output('copy')}><Images size={15} />{t('feedback.copyImage')}</button>
           {saveInstead && <button type="button" disabled={busy || !report} className="mp-btn"
             onClick={() => output('save')}>{t('feedback.saveImage')}</button>}
-          <button type="button" disabled={busy || !report} className="mp-btn"
-            onClick={() => output('zip')}><Archive size={15} />{t('feedback.zip')}</button>
-        </div>
-      </>}
+        </>}
+        <button type="button" disabled={busy || !report} className="mp-btn"
+          onClick={() => output('zip')}><Archive size={15} />{t('feedback.zip')}</button>
+      </div>
       {shot && (
         <DialogFrame open width={960} title={t('feedback.mask')} description={t('feedback.draw')}
           onClose={() => setEditing(-1)} busy={busy} closeLabel={t('common.close')}

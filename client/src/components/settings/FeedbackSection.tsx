@@ -20,6 +20,7 @@ export function FeedbackSection({ failure }: { failure?: FailureFeedback }) {
     problem: '', steps: '', expected: '', display: '', phase: '',
   });
   const [includeLogs, setIncludeLogs] = useState(true);
+  const [packing, setPacking] = useState(false);
   const [snapshot, setSnapshot] = useState<ReturnType<typeof captureFeedback> | null>(null);
   const preview = useRef<HTMLTextAreaElement>(null);
 
@@ -97,13 +98,24 @@ export function FeedbackSection({ failure }: { failure?: FailureFeedback }) {
               </label>
             );
           })}
-          <FeedbackScreenshots report={report} logs={includeLogs ? snapshot?.logs ?? [] : []} />
+          {includeLogs && snapshot && snapshot.archiveLogs.length > snapshot.logs.length && (
+            <details className="text-xs text-text-secondary">
+              <summary className="cursor-pointer leading-5">
+                {t('feedback.moreLogs', { report: snapshot.logs.length, total: snapshot.archiveLogs.length })}
+              </summary>
+              <pre className="mt-2 max-h-52 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-bg-canvas p-2 leading-5">
+                {snapshot.archiveLogs.join('\n')}
+              </pre>
+            </details>
+          )}
+          <FeedbackScreenshots report={report} logs={includeLogs ? snapshot?.archiveLogs ?? [] : null}
+            onPacking={setPacking} />
         </div>
         <div className="mp-card flex flex-col">
           <div className="mp-card-head flex-wrap">
             <h3 className="mp-card-title">{t('feedback.preview')}</h3>
             <label className="inline-flex items-center gap-2 text-xs text-text-secondary">
-              <input type="checkbox" className="accent-accent" checked={includeLogs}
+              <input type="checkbox" className="accent-accent" checked={includeLogs} disabled={packing}
                 onChange={(e) => setIncludeLogs(e.target.checked)} />
               {t(failure ? 'feedback.includeFailure' : 'feedback.includeLogs')}
             </label>
@@ -120,7 +132,7 @@ export function FeedbackSection({ failure }: { failure?: FailureFeedback }) {
               </button>
               {desktop && (
                 <button type="button" className="mp-btn" onClick={handleExportLogs}
-                  disabled={exportModal.status === 'exporting'}>
+                  disabled={packing || exportModal.status === 'exporting'}>
                   <Archive size={15} />{t('debug.exportLogs')}
                 </button>
               )}

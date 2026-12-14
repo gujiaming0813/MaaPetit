@@ -1243,6 +1243,12 @@ export default {
   },
 
   feedback: {
+    context: '失败前后日志',
+    moreLogs: '报告含 {{report}} 条，展开核对反馈包中的 {{total}} 条日志',
+    diagnostics: '附带完整诊断包',
+    diagnosticsHint: '仅在开发者需要时勾选。可能包含其他任务的日志、配置和截图，请在分享前核对。',
+    largeZip: '反馈包已保存，超过 GitHub 的 25 MB 限制。可将诊断包和截图分开上传。',
+    diagnosticsFailed: '未能导出含完整诊断包的反馈包。请检查日志和保存位置，或取消勾选后重试。',
     addImage: '添加截图',
     drop: '拖入或粘贴 · 仅在本地处理',
     limit: '最多添加 3 张截图',
@@ -1262,7 +1268,7 @@ export default {
     failedAt: '失败时间',
     linked: '已关联此次失败',
     incomplete: '本次执行记录不完整，未附带其他日志。',
-    scope: '环境信息取自当前客户端。导出的诊断包可能包含其他任务，请在分享前核对。',
+    scope: '环境取自当前客户端。日志仅供排查，按点击反馈时本页签已有的记录整理。',
     includeFailure: '附带此次失败日志',
     title: '问题反馈',
     temporary: '离开本页后清空草稿',

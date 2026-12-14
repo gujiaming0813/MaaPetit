@@ -1,6 +1,8 @@
 import { STARTUP_FREE_NOTICE_LOG_ID } from './runtimeLogPersistence';
 import type { AppState, LogEntry } from '@/stores/types';
 
+const archiveRadius = 25;
+
 type FailureState = Pick<AppState, 'instanceLogs' | 'maaTaskIdMapping'>;
 
 export type FailureSource = { log: LogEntry } | { selectedTaskId: string; taskName: string };
@@ -56,18 +58,27 @@ export function selectTaskFailure(
   if (!Number.isSafeInteger(event.taskId)) return result;
 
   // 同一页签的相邻开始和失败事件必须配对。日志被截断或任务交错时只附失败本身。
-  const recent: LogEntry[] = [];
-  for (let i = end - 1; i >= 0; i--) {
+  let start = end - 1;
+  while (start >= 0 && !entries[start].taskEvent) start--;
+  const boundary = entries[start]?.taskEvent;
+  if (boundary?.kind !== 'started' || boundary.taskId !== event.taskId) return result;
+  result.startedAt = entries[start].timestamp;
+
+  // 只取点击时已出现的上下文。异步消息必须在本次开始之后到达，且不能来自其他任务。
+  const seen = new Set([entries[start].id]);
+  const before: LogEntry[] = [];
+  const after: LogEntry[] = [];
+  for (let i = start + 1; i < entries.length && after.length < archiveRadius; i++) {
     const item = entries[i];
-    if (item.taskEvent) {
-      if (item.taskEvent.kind === 'started' && item.taskEvent.taskId === event.taskId) {
-        result.startedAt = item.timestamp;
-        result.logs = [...recent.reverse(), failed];
-      }
-      break;
-    }
-    if (item.id === STARTUP_FREE_NOTICE_LOG_ID) continue;
-    if (recent.length < 4 && (item.type === 'warning' || item.type === 'error')) recent.push(item);
+    if (i !== end && item.taskEvent) break;
+    const origin = item.feedbackOrigin;
+    const asyncLog = item.type === 'agent' || item.type === 'focus';
+    const receivedHere = origin && seen.has(origin.afterId) &&
+      (origin.taskId === undefined || origin.taskId === event.taskId);
+    seen.add(item.id);
+    if (i === end || item.id === STARTUP_FREE_NOTICE_LOG_ID || (asyncLog && !receivedHere)) continue;
+    (i < end ? before : after).push(item);
   }
+  result.logs = [...before.slice(-archiveRadius), failed, ...after];
   return result;
 }

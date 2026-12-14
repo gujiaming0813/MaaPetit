@@ -8,11 +8,16 @@ import { STARTUP_FREE_NOTICE_LOG_ID } from './runtimeLogPersistence';
 export const feedbackUrl =
   'https://github.com/architect9331/MaaPetit/issues/new?template=bug_report.yml';
 
+const reportRadius = 10;
+const recentLimit = 2 * reportRadius + 1;
+
 export type FeedbackDraft = Record<'problem' | 'steps' | 'expected' | 'display' | 'phase', string>;
 
 // 先在同一份原文上识别已配置的完整密钥、路径和 URL，以免局部替换后只遮住密钥前半段。
 function cleanFeedbackLine(text: string, maxLength: number, secrets?: string[]) {
-  const cleaned = sanitizeNotificationText(text, maxLength, secrets);
+  // Agent 和 Focus 可能将 {image} 展开为原始截图，反馈日志只保留文字。
+  const plain = text.replace(/data:image\/[\w.+-]+;base64,[a-z0-9+/=]+/gi, '***');
+  const cleaned = sanitizeNotificationText(plain, maxLength, secrets);
   return redactSensitiveText(cleaned).replace(
     /\b(?:uid|account|user[_-]?name|open[_-]?id|app[_-]?(?:id|secret)|auth|session|token|password|secret|api[_-]?key|cookie|authorization)["']\s*[:=：]\s*(?:"(?:\\.|[^"\\])*"|'[^']*'|[^,;}\]]+)/gi,
     '***',
@@ -41,18 +46,26 @@ export function captureFeedback(
           : [];
       }) ?? [];
 
-  const logs: string[] = [];
-  const entries = failure ? failure.logs : active ? state.instanceLogs[active.id] ?? [] : [];
-  for (let i = entries.length - 1; i >= 0 && logs.length < 5; i--) {
-    if (entries[i].id === STARTUP_FREE_NOTICE_LOG_ID) continue;
-    const { type, timestamp, message, taskEvent } = entries[i];
-    if (type !== 'error' && type !== 'warning') continue;
+  const entries = failure ? failure.logs : [];
+  if (!failure && active) {
+    const recent = state.instanceLogs[active.id] ?? [];
+    for (let i = recent.length - 1; i >= 0 && entries.length < recentLimit; i--) {
+      const entry = recent[i];
+      if (entry.id === STARTUP_FREE_NOTICE_LOG_ID || entry.taskEvent?.kind === 'unassigned') continue;
+      if (entry.type === 'error' || entry.type === 'warning') entries.push(entry);
+    }
+    entries.reverse();
+  }
+  const center = failure ? entries.findIndex((entry) => entry.taskEvent?.kind === 'failed') : -1;
+  const archiveLogs = entries.map(({ type, timestamp, message, taskEvent }, index) => {
     // 失败行的展示名可能是用户自定义别名。报告只使用任务标识及框架返回的错误。
     const text = taskEvent?.kind === 'failed'
       ? ['Tasker.Task.Failed', taskEvent.name, taskEvent.error].filter(Boolean).join(' ')
       : message;
-    logs.push(`[${formatLocalDateTime(timestamp)}] [${type}] ${clean(text)}`);
-  }
+    return `${index === center ? '>>> ' : ''}[${formatLocalDateTime(timestamp)}] [${type}] ${clean(text)}`;
+  });
+  const logs = center < 0 ? archiveLogs
+    : archiveLogs.slice(Math.max(0, center - reportRadius), center + reportRadius + 1);
 
   const values = new Map(context.entries.map(({ key, value }) => [key, value]));
   const system = ['os', 'osVersion', 'arch'].map((key) => values.get(key)).filter(Boolean).join(' ');
@@ -69,7 +82,7 @@ export function captureFeedback(
     start: failure.startedAt && formatLocalDateTime(failure.startedAt),
     end: failure.failedAt && formatLocalDateTime(failure.failedAt),
   };
-  return { environment, tasks, logs: logs.reverse(), execution };
+  return { environment, tasks, logs, archiveLogs, execution };
 }
 
 export function formatFeedback(
@@ -101,7 +114,7 @@ export function formatFeedback(
     ].filter(Boolean).join('\n')),
   ];
   if (includeLogs) {
-    sections.push([`[${t('feedback.logs')}]`, snapshot.logs.join('\n') || (run ? '—' : t('feedback.noLogs'))].join('\n'));
+    sections.push([`[${t(run ? 'feedback.context' : 'feedback.logs')}]`, snapshot.logs.join('\n') || (run ? '—' : t('feedback.noLogs'))].join('\n'));
   }
   return sections.join('\n\n');
 }

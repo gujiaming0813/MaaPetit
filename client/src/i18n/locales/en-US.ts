@@ -1270,6 +1270,12 @@ export default {
   },
 
   feedback: {
+    context: 'Logs around the failure',
+    moreLogs: 'Report contains {{report}} entries. Review all {{total}} entries in the ZIP',
+    diagnostics: 'Include full diagnostics',
+    diagnosticsHint: 'Select only if a developer asks. Check for logs, settings and screenshots from other tasks before sharing.',
+    largeZip: 'ZIP saved. It exceeds the GitHub limit of 25 MB. Attach diagnostics and screenshots separately.',
+    diagnosticsFailed: 'Could not export the ZIP with diagnostics. Check the logs and save location or retry without diagnostics.',
     addImage: 'Add screenshots',
     drop: 'Drop or paste · Local only',
     limit: 'Add up to 3 screenshots',
@@ -1289,7 +1295,7 @@ export default {
     failedAt: 'Failed',
     linked: 'Linked to this failure',
     incomplete: 'Incomplete run history. Other logs excluded.',
-    scope: 'Environment details reflect the current client. Check exported archives for unrelated tasks before sharing.',
+    scope: 'Environment details reflect the current client. Logs provide context from this tab at the time you opened the report.',
     includeFailure: 'Include failure logs',
     title: 'Report a bug',
     temporary: 'Draft clears on exit',

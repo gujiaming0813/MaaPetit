@@ -37,15 +37,15 @@ describe('feedback report', () => {
     ].join('\n\n'));
   });
 
-  it('keeps the latest five warnings and errors from this tab, excluding the startup notice', () => {
-    const one = Array.from({ length: 6 }, (_, i) => log(String(i), 'failure ' + i));
+  it('keeps the latest 21 warnings and errors from this tab, excluding the startup notice', () => {
+    const one = Array.from({ length: 22 }, (_, i) => log(String(i), 'failure ' + i));
     one.push(log('warn', 'retry', 'warning'), log('skip', 'info', 'info'),
       log(STARTUP_FREE_NOTICE_LOG_ID, 'notice', 'warning'));
     const snapshot = captureFeedback({ ...state, instanceLogs: { ...state.instanceLogs, one } }, { entries: [] });
     one.push(log('new', 'later'));
-    expect(snapshot.logs).toHaveLength(5);
+    expect(snapshot.logs).toHaveLength(21);
     expect(snapshot.logs[0]).toBe('[2026-12-14 09:05:02] [error] failure 2');
-    expect(snapshot.logs[4]).toContain('[warning] retry');
+    expect(snapshot.logs[20]).toContain('[warning] retry');
     expect(formatFeedback(draft, snapshot, false, t)).not.toContain('[logs]');
   });
 
@@ -76,7 +76,7 @@ describe('feedback report', () => {
 
   it('still produces a local report without a selected tab or system data', () => {
     const snapshot = captureFeedback({ ...state, activeInstanceId: null }, { entries: [] });
-    expect(snapshot).toEqual({ tasks: [], logs: [], environment: [] });
+    expect(snapshot).toEqual({ tasks: [], logs: [], archiveLogs: [], environment: [] });
     expect(formatFeedback(draft, snapshot, true, t)).toContain('[environment] display: 1080p');
     expect(feedbackUrl).toBe('https://github.com/architect9331/MaaPetit/issues/new?template=bug_report.yml');
   });
