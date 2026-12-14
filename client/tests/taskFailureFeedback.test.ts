@@ -36,6 +36,17 @@ describe('report a specific failure', () => {
     expect(selectTaskFailure({ ...state, maaTaskIdMapping: mapping }, 'one', detail).logs).toEqual([]);
   });
 
+  it('keeps early callbacks on the reporting tab even if another tab has the same id', () => {
+    expect(taskCallbackOwner({}, 82, 'one')).toBe('one');
+    expect(taskCallbackOwner({ two: { 82: 'c' } }, 82, 'one')).toBe('one');
+    expect(taskCallbackOwner({}, undefined, 'one')).toBeUndefined();
+    const mapping = { one: { 82: 'a' }, two: { 82: 'c' } };
+    const scoped = row('7', { ...second.taskEvent!, sourceInstanceId: 'one' });
+    const entries = [rows[4], rows[5], scoped, rows[7]];
+    const refreshed = { maaTaskIdMapping: mapping, instanceLogs: { one: entries } };
+    expect(selectTaskFailure(refreshed, 'one', detail).logs).toEqual(entries.slice(1));
+  });
+
   it('separates repeated runs and resolves the latest run from the selected task', () => {
     const failure = selectTaskFailure(state, 'one', detail);
     expect(failure).toEqual(selectTaskFailure(state, 'one', { log: second }));

@@ -15,12 +15,14 @@ export interface FailureFeedback {
   logs: LogEntry[];
 }
 
-// 任务回调可能早于映射刷新。只认框架编号的唯一归属，不能用当前选中的页签猜测。
+// 任务回调可能早于映射刷新。优先用回调来源，旧版回调仅按唯一映射归属。
 export function taskCallbackOwner(
   mapping: AppState['maaTaskIdMapping'],
   taskId: number | undefined,
+  sourceInstanceId?: string,
 ): string | undefined {
   if (taskId === undefined || !Number.isSafeInteger(taskId) || taskId <= 0) return;
+  if (sourceInstanceId) return sourceInstanceId;
   const owners = Object.keys(mapping).filter((id) => mapping[id][taskId]);
   return owners.length === 1 ? owners[0] : undefined;
 }
@@ -41,11 +43,16 @@ export function selectTaskFailure(
   } else {
     taskName = source.taskName;
     const ids = Object.keys(mapping).filter((id) => mapping[Number(id)] === source.selectedTaskId);
-    if (ids.length !== 1 || taskCallbackOwner(state.maaTaskIdMapping, Number(ids[0])) !== instanceId) {
+    if (ids.length !== 1) {
       return { taskName, logs: [] };
     }
     end = entries.length - 1;
-    while (end >= 0 && entries[end].taskEvent?.taskId !== Number(ids[0])) end--;
+    const taskId = Number(ids[0]);
+    while (end >= 0 && entries[end].taskEvent?.taskId !== taskId) end--;
+    const sourceId = entries[end]?.taskEvent?.sourceInstanceId;
+    if (taskCallbackOwner(state.maaTaskIdMapping, taskId, sourceId) !== instanceId) {
+      return { taskName, logs: [] };
+    }
   }
 
   const failed = entries[end];

@@ -233,18 +233,19 @@ export function useMaaCallbackLogger() {
     // 设置回调监听
     const setupListener = async () => {
       try {
-        const unlisten = await maaService.onCallback((message, details) => {
+        const unlisten = await maaService.onCallback((message, details, sourceInstanceId) => {
           // 组件已卸载则忽略
           if (cancelled) return;
 
-          // 获取当前活动实例 ID
+          // 回调所属实例可能与用户当前查看的页签不同。
           const state = useAppStore.getState();
           const explorationEvent = details.entry === 'MaaPetit_Exploration' ||
             (details.task_id !== undefined && state.maaTaskIdMapping[EXPLORATION_INSTANCE_ID]?.[details.task_id]);
           const owner = message.startsWith('Tasker.Task.')
-            ? taskCallbackOwner(state.maaTaskIdMapping, details.task_id)
+            ? taskCallbackOwner(state.maaTaskIdMapping, details.task_id, sourceInstanceId)
             : undefined;
-          const currentActiveId = explorationEvent ? EXPLORATION_INSTANCE_ID : owner ?? state.activeInstanceId;
+          const currentActiveId = sourceInstanceId ??
+            (explorationEvent ? EXPLORATION_INSTANCE_ID : owner ?? state.activeInstanceId);
           if (!currentActiveId) return;
 
           // 根据消息类型处理
@@ -255,6 +256,7 @@ export function useMaaCallbackLogger() {
             t,
             addLog,
             owner === currentActiveId,
+            sourceInstanceId,
           );
         });
 
@@ -344,6 +346,7 @@ function handleCallback(
   t: (key: string, options?: Record<string, unknown>) => string,
   addLog: AppState['addLog'],
   ownerConfirmed: boolean,
+  sourceInstanceId?: string,
 ) {
   // 获取 ID 名称映射函数
   const { getCtrlName, getCtrlType, getResName, getResBatchInfo } = useAppStore.getState();
@@ -355,7 +358,8 @@ function handleCallback(
   const focusEntry = focusTemplateEntry ? parseFocusEntry(focusTemplateEntry) : undefined;
   if (focusEntry) {
     const { content: focusTemplate, displayChannels } = focusEntry;
-    const feedbackOrigin = taskCallbackOwner(useAppStore.getState().maaTaskIdMapping, details.task_id) === instanceId
+    const owner = taskCallbackOwner(useAppStore.getState().maaTaskIdMapping, details.task_id, sourceInstanceId);
+    const feedbackOrigin = owner === instanceId
       ? feedbackOriginAtReceipt(instanceId, details.task_id) : undefined;
 
     // 日志条目不支持原地更新，因此 {image} 占位符也等截图解析完成后再写入完整日志
@@ -577,6 +581,7 @@ function handleCallback(
         type: 'error',
         taskEvent: ownerConfirmed ? {
           kind: 'failed',
+          sourceInstanceId,
           taskId: details.task_id,
           name: selectedTask?.taskName || details.entry,
           error: typeof details.error === 'string' ? details.error.slice(0, 2000) : undefined,
