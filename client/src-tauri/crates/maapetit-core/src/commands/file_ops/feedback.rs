@@ -110,29 +110,33 @@ fn select_nodes(text: &str, query: &Failure) -> Option<Vec<Node>> {
     // Agent 退出前不一定收到 Tasker.Task.Failed，以同编号、同节点的终止事件定位。
     let mut matches = text
         .lines()
-        .rev()
-        .filter(|line| line.contains("[msg=Node.PipelineNode.Failed]"))
-        .filter_map(|line| {
+        .enumerate()
+        .filter(|(_, line)| line.contains("[msg=Node.PipelineNode.Failed]"))
+        .filter_map(|(index, line)| {
             let (at, stream, body) = record(line)?;
             let (msg, d) = event(body)?;
             (msg == "Node.PipelineNode.Failed"
                 && at.abs_diff(query.failed_at) <= 2000
                 && d.task_id == query.task_id
                 && d.name == query.node)
-                .then_some((at, stream))
+                .then_some((index, at, stream))
         });
-    let (end, stream) = matches.next()?;
-    if matches.any(|(_, other)| other != stream) {
-        return None;
+    // 同一毫秒可能多次失败，以最后一次匹配的实际行号为界。
+    let (mut last, mut end, stream) = matches.next()?;
+    for (index, at, other) in matches {
+        if other != stream {
+            return None;
+        }
+        last = index;
+        end = at;
     }
 
     let mut nodes = std::collections::VecDeque::new();
     let mut parent_active = false;
     let mut contexts = Vec::new();
-    for line in text
-        .lines()
-        .filter(|line| line.contains("!!!OnEventNotify!!!") || line.contains("MaaContextRunTask("))
-    {
+    for (index, line) in text.lines().enumerate().take(last + 1).filter(|(_, line)| {
+        line.contains("!!!OnEventNotify!!!") || line.contains("MaaContextRunTask")
+    }) {
         let Some((timestamp, key, body)) = record(line) else {
             continue;
         };
@@ -140,7 +144,10 @@ fn select_nodes(text: &str, query: &Failure) -> Option<Vec<Node>> {
             continue;
         }
         // Context.run_task 使用独立编号，只有同一执行流中明确的嵌套调用才接受子节点。
-        if body.contains("[MaaContext.cpp]") && body.contains("MaaContextRunTask(") {
+        // Windows 记录裸函数名，其他平台可能包含返回类型和参数。
+        if body.contains("[MaaContext.cpp]")
+            && (body.contains("[MaaContextRunTask]") || body.contains("MaaContextRunTask("))
+        {
             if body.trim_end().ends_with("| enter") && parent_active {
                 let entry = body
                     .split_once("[entry=")
@@ -194,10 +201,6 @@ fn select_nodes(text: &str, query: &Failure) -> Option<Vec<Node>> {
                 continue;
             }
         }
-        let terminal = timestamp == end
-            && msg == "Node.PipelineNode.Failed"
-            && d.task_id == query.task_id
-            && d.name == query.node;
         let node = Node {
             timestamp,
             task_id: d.task_id,
@@ -210,7 +213,7 @@ fn select_nodes(text: &str, query: &Failure) -> Option<Vec<Node>> {
             }
             nodes.push_back(node);
         }
-        if terminal {
+        if index == last {
             return Some(nodes.into());
         }
     }
@@ -263,6 +266,36 @@ mod tests {
         );
         let data = serde_json::to_string(&nodes).unwrap();
         assert!(!data.contains("private") && !data.contains("secret") && !data.contains("Other"));
+    }
+
+    #[test]
+    fn follows_windows_context_markers_without_a_function_signature() {
+        let mut log = line("Node.Action.Starting", 81, "Fish");
+        let marker = "[MaaContext.cpp][L10][MaaContextRunTask]";
+        log += &format!("{PREFIX}{marker} [entry=Child] | enter\n");
+        log += &line("Node.PipelineNode.Starting", 82, "Child");
+        log += &format!("{PREFIX}{marker} | leave, 12ms\n");
+        log += &line("Node.Action.Starting", 82, "Unrelated");
+        log += &line("Node.PipelineNode.Failed", 81, "Fish");
+        let nodes = select_nodes(&log, &failure()).unwrap();
+        assert_eq!(
+            nodes.iter().map(|n| n.task_id).collect::<Vec<_>>(),
+            [81, 82, 81]
+        );
+    }
+
+    #[test]
+    fn stops_at_the_last_matching_failure_in_the_same_millisecond() {
+        let failed = line("Node.PipelineNode.Failed", 81, "Fish");
+        let log = failed.clone()
+            + &line("Node.Action.Starting", 81, "Retry")
+            + &failed
+            + &line("Node.Action.Starting", 81, "Later");
+        let nodes = select_nodes(&log, &failure()).unwrap();
+        assert_eq!(
+            nodes.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(),
+            ["Fish", "Retry", "Fish"]
+        );
     }
 
     #[test]
