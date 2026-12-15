@@ -542,6 +542,7 @@ pub fn run() {
             commands::core_bridge::log_to_stdout,
             commands::core_bridge::push_log,
             commands::core_bridge::get_all_logs,
+            commands::core_bridge::feedback_nodes,
             commands::core_bridge::clear_instance_logs,
             // 凭据与 MirrorChyan 更新命令（secret 只存在系统凭据库）
             commands::core_bridge::set_credential,

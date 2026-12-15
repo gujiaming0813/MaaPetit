@@ -1,7 +1,7 @@
 import { STARTUP_FREE_NOTICE_LOG_ID } from './runtimeLogPersistence';
 import type { AppState, LogEntry } from '@/stores/types';
 
-const archiveRadius = 25;
+export const archiveRadius = 25;
 
 type FailureState = Pick<AppState, 'instanceLogs' | 'maaTaskIdMapping'>;
 

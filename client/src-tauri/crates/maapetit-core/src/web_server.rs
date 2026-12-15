@@ -26,6 +26,7 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 use crate::commands::{
     aggregator::{AggregatorError, AggregatorFetchRequest, AggregatorMutateRequest, AggregatorState},
     app_config::AppConfigState,
+    file_ops::feedback,
     maa_agent::{start_tasks_impl, stop_agent_if_current, TaskStart},
     maa_core::{
         connect_controller_impl, destroy_instance_impl, diagnose_win32_windows_impl,
@@ -986,6 +987,7 @@ pub async fn start_web_server(
         )
         // 运行日志（跨刷新持久化）
         .route("/logs", get(handle_get_all_logs))
+        .route("/feedback-nodes", get(feedback_nodes))
         .route(
             "/logs/:id",
             axum::routing::post(handle_push_log).delete(handle_clear_instance_logs),
@@ -2132,6 +2134,10 @@ async fn handle_serve_local_file(
         }
         Err(_) => (StatusCode::NOT_FOUND, "文件不存在").into_response(),
     }
+}
+
+async fn feedback_nodes(Query(query): Query<feedback::Failure>) -> Json<Vec<feedback::Node>> {
+    Json(feedback::read_nodes(query).await)
 }
 
 /// GET /api/logs — 获取所有实例的运行日志

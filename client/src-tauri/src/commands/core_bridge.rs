@@ -707,6 +707,11 @@ pub fn push_log(
 }
 
 #[tauri::command]
+pub async fn feedback_nodes(query: file_ops::feedback::Failure) -> Vec<file_ops::feedback::Node> {
+    file_ops::feedback::read_nodes(query).await
+}
+
+#[tauri::command]
 pub fn get_all_logs(
     state: State<'_, Arc<MaaState>>,
 ) -> Result<HashMap<String, Vec<LogEntryDto>>, String> {
