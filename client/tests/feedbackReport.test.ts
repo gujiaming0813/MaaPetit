@@ -61,6 +61,57 @@ describe('feedback report', () => {
     expect(report).toContain('***');
   });
 
+  it('keeps Python frames and the final error in both outputs without exposing local paths', () => {
+    const trace = [
+      'Traceback (most recent call last):',
+      '  File "C:\\Users\\private\\我的 项目\\registration.py", line 106, in guarded',
+      '    result = run(self, context, argv)',
+      '  File "/Users/private/测试 (1)/runtime.py", line 212, in _foreground_input',
+      '    read(token="hidden")',
+      '  File "\\\\private\\share\\controller.py", line 381, in __init__',
+      '    ' + '^'.repeat(120),
+      "FileNotFoundError: [Errno 2] '/Users/private/测试 (1)/config.json'",
+    ].join('\r\n');
+    const snapshot = captureFeedback(state, { entries: [] }, {
+      taskName: 'fishing_inland_lake',
+      logs: [{ ...log('trace', trace), type: 'agent' }],
+    });
+    const report = formatFeedback(draft, snapshot, true, t);
+    expect(report).toContain(snapshot.archiveLogs.join('\n'));
+    expect(report).toContain('\n  File "registration.py", line 106, in guarded\n    result = run');
+    expect(report).toContain('\n  File "runtime.py", line 212, in _foreground_input');
+    expect(report).toContain('\n  File "controller.py", line 381, in __init__\n    ^');
+    expect(report).toContain('\nFileNotFoundError: [Errno 2]');
+    expect(report).not.toMatch(/Users|private|项目|测试|share|config\.json|hidden|…/);
+  });
+
+  it('recognizes a separately batched frame and keeps ordinary agent messages bounded', () => {
+    const messages = [
+      'Traceback (most recent call last):',
+      '  File "D:/private/run.py", line 1, in run\n    raise ValueError()',
+      'module.ValueError: ' + 'x'.repeat(350) + ' invalid path /Users/private/(Client Secret)/config.json',
+      'RuntimeError: invalid path [/Users/private/(Client Secret)/config.json]',
+      'x'.repeat(450),
+    ];
+    const snapshot = captureFeedback(state, { entries: [] }, {
+      taskName: 'fishing_inland_lake',
+      logs: messages.map((message, i) => ({ ...log(String(i), message), type: 'agent' })),
+    });
+    expect(snapshot.logs[1]).toContain('File "run.py", line 1, in run\n    raise ValueError()');
+    expect(snapshot.logs[2]).toMatch(/invalid path \*{3}$/);
+    expect(snapshot.logs[3]).toMatch(/invalid path \[\*{3}$/);
+    expect(snapshot.logs[4]).toMatch(/ x{299}…$/);
+  });
+
+  it('does not expose credentials split across lines of the same traceback', () => {
+    const snapshot = captureFeedback(state, { entries: [] }, {
+      taskName: 'daily',
+      logs: [{ ...log('trace', 'Traceback (most recent call last):\nValueError: token=\n  private'), type: 'agent' }],
+    });
+    expect(snapshot.archiveLogs[0]).not.toContain('private');
+    expect(snapshot.archiveLogs[0]).toContain('ValueError: token= ***');
+  });
+
   it('masks structured account IDs and complete notification secrets before partial replacements', () => {
     const snapshot = captureFeedback({
       ...state,
