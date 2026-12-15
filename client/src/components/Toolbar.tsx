@@ -1346,7 +1346,8 @@ export function Toolbar({
 
         // 每个自动流开始时识别一次画面比例并写入设置；下面的 pipeline override
         // 会读取更新后的设置，Agent 侧只读取不再反复回写配置。
-        await syncDisplayProfile(targetId);
+        let runFrameSize: string | undefined;
+        await syncDisplayProfile(targetId, (size) => { runFrameSize = size; });
 
         const taskNames = new Map<string, string>();
         const taskConfigs: TaskConfig[] = runnableTasks.map(
@@ -1396,7 +1397,7 @@ export function Toolbar({
           : undefined;
 
         beginTaskStart(targetId);
-        updateInstance(targetId, { isRunning: true });
+        updateInstance(targetId, { isRunning: true, runFrameSize });
         setInstanceTaskStatus(targetId, 'Running');
         setShowAddTaskPanel(false);
 

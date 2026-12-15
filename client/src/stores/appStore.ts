@@ -2196,7 +2196,7 @@ export const useAppStore = create<AppState>()(
             const isRunning = skipRunning(instance.id) ? instance.isRunning : backendState.isRunning;
             if (isRunning !== instance.isRunning) {
               instancesChanged = true;
-              return { ...instance, isRunning };
+              return { ...instance, isRunning, runFrameSize: undefined };
             }
           }
           return instance;

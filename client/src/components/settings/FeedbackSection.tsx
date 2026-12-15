@@ -16,9 +16,11 @@ export function FeedbackSection({ failure }: { failure?: FailureFeedback }) {
   const { t } = useTranslation();
   const desktop = isTauri();
   const { exportModal, handleExportLogs, closeExportModal, openExportedFile } = useExportLogs();
-  const [draft, setDraft] = useState<FeedbackDraft>({
-    problem: '', steps: '', expected: '', display: '', phase: '',
-  });
+  const [draft, setDraft] = useState<FeedbackDraft>(() => ({
+    problem: '', steps: '', expected: '',
+    display: failure?.display ? t('feedback.capturedSize', { size: failure.display }) : '',
+    phase: failure?.phase ? t(`feedback.${failure.phase.stage}`, { node: failure.phase.node }) : '',
+  }));
   const [includeLogs, setIncludeLogs] = useState(true);
   const [packing, setPacking] = useState(false);
   const [snapshot, setSnapshot] = useState<ReturnType<typeof captureFeedback> | null>(null);

@@ -3,7 +3,7 @@ import type { LogEntry } from '@/stores/types';
 import { defaultExternalNotificationSettings } from '@/types/config';
 import { captureFeedback, formatFeedback } from '@/utils/feedbackReport';
 import { mergeRuntimeLogs } from '@/utils/runtimeLogPersistence';
-import { selectTaskFailure, taskCallbackOwner } from '@/utils/taskFailureFeedback';
+import { selectTaskFailure, taskCallbackOwner, trackFeedbackNode, type FeedbackRun } from '@/utils/taskFailureFeedback';
 
 function row(id: string, taskEvent?: LogEntry['taskEvent']): LogEntry {
   return {
@@ -27,6 +27,44 @@ const state = {
 };
 
 describe('report a specific failure', () => {
+  it('includes the nested message pipeline and keeps the original failure context after a retry', () => {
+    const run: FeedbackRun = { taskId: 81, children: new Set() };
+    const child = { task_id: 101, name: 'MaaPetit_Daily_Message' };
+    const mapping = { 81: 'a', 82: 'b' };
+    trackFeedbackNode(run, 'Node.PipelineNode.Starting', child, mapping);
+    const taskId = trackFeedbackNode(run, 'Node.Action.Starting', child, mapping);
+    expect(taskId).toBe(81);
+    trackFeedbackNode(run, 'Node.PipelineNode.Succeeded', child, mapping);
+    expect(trackFeedbackNode(run, 'Node.Action.Starting', child, mapping)).toBeUndefined();
+    trackFeedbackNode(run, 'Node.PipelineNode.Failed', {
+      task_id: 81, name: 'Start', node_details: { name: 'MaaPetit_InlandLakeFishing' },
+    }, mapping);
+    const focus: LogEntry = { ...row('2'), type: 'focus', feedbackOrigin: { afterId: '1', taskId } };
+    const failed = { ...first, taskEvent: { ...first.taskEvent!, phase: run.phase, display: '1920×1080' } };
+    const history = { ...state, instanceLogs: { one: [rows[0], focus, failed, ...rows.slice(4)] } };
+    const failure = selectTaskFailure(history, 'one', { log: failed });
+    expect(failure.logs).toEqual([focus, failed]);
+    expect(failure.phase).toEqual({ node: 'MaaPetit_InlandLakeFishing', stage: 'action' });
+    expect(failure.display).toBe('1920×1080');
+    const truncated = selectTaskFailure({ ...state, instanceLogs: { one: [failed] } }, 'one', { log: failed });
+    expect(truncated).toMatchObject({ phase: failure.phase, display: failure.display, logs: [failed] });
+    const retry = selectTaskFailure(history, 'one', detail);
+    expect(retry.phase).toBeUndefined();
+    expect(retry.display).toBeUndefined();
+  });
+
+  it('rejects other mapped tasks, orphan messages and recovered failure stages', () => {
+    const run: FeedbackRun = { taskId: 81, children: new Set() };
+    const mapping = { 82: 'other' };
+    expect(trackFeedbackNode(run, 'Node.PipelineNode.Starting', { task_id: 82 }, mapping)).toBeUndefined();
+    expect(trackFeedbackNode(run, 'Node.Action.Starting', { task_id: 101 }, mapping)).toBeUndefined();
+    const node = { task_id: 81, name: 'FindFish' };
+    trackFeedbackNode(run, 'Node.PipelineNode.Failed', node, mapping);
+    expect(run.phase).toEqual({ node: 'FindFish', stage: 'recognition' });
+    trackFeedbackNode(run, 'Node.PipelineNode.Starting', node, mapping);
+    expect(run.phase).toBeUndefined();
+  });
+
   it('does not assign missing or ambiguous callbacks to the active tab', () => {
     const mapping = { one: { 82: 'a', 83: 'b' }, two: { 82: 'c' } };
     expect(taskCallbackOwner(mapping, undefined)).toBeUndefined();
