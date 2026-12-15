@@ -24,24 +24,6 @@ function cleanFeedbackLine(text: string, maxLength: number, secrets?: string[]) 
   );
 }
 
-// Agent 可能分批发送同一个 Python 异常。栈帧只留文件名，逐行脱敏，避免整段被压成 300 字。
-const pythonTrace = /Traceback \(most recent call last\):|^[ \t]*File "[^"\r\n]+", line \d+|^[\w.]*(?:Error|Exception):/m;
-
-function cleanAgentTraceback(text: string, secrets: string[]) {
-  const trace = text.split(/\r?\n/).map((line) => {
-    const indent = line.match(/^[ \t]*/)?.[0] ?? '';
-    const content = line.slice(indent.length)
-      .replace(/^File "[^"]*[\\/]([^"\\/]+)", line (\d+)/, 'File "$1", line $2')
-      // 目录名可包含空格、括号和逗号。路径没有引号时，保守地遮到行尾。
-      .replace(/(["'])(?:[a-z]:[\\/]|[\\/]|\.{1,2}[\\/]).*?\1/gi, '$1***$1')
-      .replace(/(?<![\p{L}\p{N}])(?:[a-z]:[\\/]|\\\\|(?:~|\.{1,2})?\/(?=\S)).*/iu, '***');
-    return indent + cleanFeedbackLine(content, Infinity, secrets);
-  }).join('\n');
-  // 密钥和值可能分在两行。整段检查还能识别出敏感内容时，优先保留脱敏结果。
-  const checked = cleanFeedbackLine(trace, Infinity, secrets);
-  return checked === trace.replace(/\s+/g, ' ').trim() ? trace : checked;
-}
-
 // 只在打开或刷新时读取当前页签。复制时不再读取实时日志，确保复制内容与预览一致。
 export function captureFeedback(
   state: Pick<
@@ -80,10 +62,7 @@ export function captureFeedback(
     const text = taskEvent?.kind === 'failed'
       ? ['Tasker.Task.Failed', taskEvent.name, taskEvent.error].filter(Boolean).join(' ')
       : message;
-    const body = type === 'agent' && pythonTrace.test(text)
-      ? cleanAgentTraceback(text, secrets)
-      : clean(text);
-    return `${index === center ? '>>> ' : ''}[${formatLocalDateTime(timestamp)}] [${type}] ${body}`;
+    return `${index === center ? '>>> ' : ''}[${formatLocalDateTime(timestamp)}] [${type}] ${clean(text)}`;
   });
   const logs = center < 0 ? archiveLogs
     : archiveLogs.slice(Math.max(0, center - reportRadius), center + reportRadius + 1);
